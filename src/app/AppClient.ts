@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
@@ -121,12 +122,34 @@ export function stateFile(): string {
 /** The running app's connection details, or undefined if it isn't running. */
 export function readAppState(): AppState | undefined {
   try {
-    const s = JSON.parse(fs.readFileSync(stateFile(), 'utf8')) as AppState;
+    const file = stateFile();
+    const s = JSON.parse(fs.readFileSync(file, 'utf8')) as AppState;
     process.kill(s.pid, 0); // throws when the pid is gone → the file is stale
+    // An app that didn't quit (the Mac restarted) leaves its file, and after a restart its pid
+    // can belong to some other process. That one started after the file was written; the app
+    // that wrote it started before.
+    if (startedAt(s.pid) > fs.statSync(file).mtimeMs + 2000) return undefined;
     return s;
   } catch {
     return undefined;
   }
+}
+
+/** When a process started (ms), or 0 when that can't be told: the app is then taken as running,
+ *  as before. Remembered per pid, since a running process's start doesn't change. */
+const starts = new Map<number, number>();
+export function startedAt(pid: number): number {
+  const known = starts.get(pid);
+  if (known !== undefined) return known;
+  let t = 0;
+  try {
+    const out = execFileSync('ps', ['-o', 'lstart=', '-p', String(pid)], { encoding: 'utf8', env: { ...process.env, LC_ALL: 'C' }, timeout: 2000 });
+    t = Date.parse(out.trim()) || 0;
+  } catch {
+    t = 0;
+  }
+  if (t) starts.set(pid, t);
+  return t;
 }
 
 type FrameListener = (f: AppFrame) => void;
