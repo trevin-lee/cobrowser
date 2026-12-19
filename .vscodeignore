@@ -35,3 +35,5 @@ cobrowser-bridge-*.zip
 *.vsix
 # Design work in progress, never part of the product.
 design-review/**
+# The Bitwarden core's Rust source; what ships is its WebAssembly, in dist/app.
+bitwarden/**
