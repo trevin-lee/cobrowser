@@ -51,7 +51,9 @@ jobs:
         with:
           client-id: ${{ vars.AZURE_CLIENT_ID }}
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
-          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+          # Publishing needs only a token, not an Azure subscription: without one (the identity
+          # lost its role, or the subscription lapsed) signing in still works.
+          allow-no-subscriptions: true
 
       - name: Identity to add to the publisher
         if: env.CLIENT_ID != ''
