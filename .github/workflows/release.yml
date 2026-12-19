@@ -132,11 +132,12 @@ jobs:
       - name: Mozilla credentials
         id: creds
         run: |
-          if [ -n "$AMO_JWT_ISSUER" ] && [ -n "$AMO_JWT_SECRET" ]; then
-            echo "ok=true" >> "$GITHUB_OUTPUT"
-          elif [ "${{ inputs.allow_unsigned_firefox }}" = "true" ]; then
+          # Asked for unsigned: skip signing even with keys set (Mozilla may be refusing them).
+          if [ "${{ inputs.allow_unsigned_firefox }}" = "true" ]; then
             echo "::warning title=Firefox add-on not signed::Released without signing, as asked: installed add-ons stay on the last signed version."
             echo "ok=false" >> "$GITHUB_OUTPUT"
+          elif [ -n "$AMO_JWT_ISSUER" ] && [ -n "$AMO_JWT_SECRET" ]; then
+            echo "ok=true" >> "$GITHUB_OUTPUT"
           else
             echo "::error title=Firefox add-on not signed::Set the AMO_JWT_ISSUER and AMO_JWT_SECRET repository secrets and run this workflow by hand with tag $TAG, or run it with allow_unsigned_firefox to release without signing."
             exit 1
